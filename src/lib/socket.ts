@@ -6,7 +6,8 @@ let socket: Socket | null = null;
 
 export function getSocket() {
   if (!socket) {
-    socket = io({ autoConnect: true, reconnection: true, reconnectionAttempts: Infinity });
+    const socketUrl = process.env.NEXT_PUBLIC_SOCKET_URL;
+    socket = io(socketUrl || undefined, { autoConnect: true, reconnection: true, reconnectionAttempts: Infinity });
   }
   return socket;
 }

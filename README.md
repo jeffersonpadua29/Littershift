@@ -11,21 +11,24 @@ npm install
 npm run dev
 ```
 
-Open `http://localhost:3000`, create a room, and join its invitation link from another browser or device. For friends outside your local network, deploy the app to a server with a public URL and persistent WebSocket support.
+Open `http://localhost:3000`, create a room, and join its invitation link from another browser or device.
 
-## Production
+## Deploy the website on Vercel
 
-```sh
-npm run typecheck
-npm run build
-npm start
-```
+Create a Vercel project from this repository and set `NEXT_PUBLIC_SOCKET_URL` to the public URL of your Socket.IO service before deploying. Vercel builds the Next.js app with its standard Next.js build; do not configure a custom start command.
 
-`npm start` starts the custom Next.js and Socket.IO server. Use a Node.js host that supports long-running processes and WebSocket connections; a static site host or a serverless-only deployment is not sufficient.
+## Run the Socket.IO service
+
+Deploy this repository a second time as a long-running Node.js service on Railway, Render, or another host with WebSocket support:
+
+- Build command: `npm ci`
+- Start command: `npm run start:socket`
+- `APP_ORIGINS`: the exact Vercel site origin, such as `https://lettershift.vercel.app` (no trailing slash). Separate multiple allowed origins with commas.
+
+The service uses the host-provided `PORT`. Copy its public URL into Vercel as `NEXT_PUBLIC_SOCKET_URL`, then redeploy the Vercel app. Keep one Socket.IO instance: room state is held in its memory.
+
+For local development, `npm run dev` still starts the combined Next.js and Socket.IO server. To run the combined production server yourself, use `npm run build` followed by `npm start`.
 
 ## Room storage
 
-Rooms currently live in server memory. They need no database to play, but are cleared when the server restarts, and a single app process should serve each room. For restart recovery or multiple app instances, add shared persistence and a Socket.IO adapter (for example, Redis). No database credentials are required for local development.
-# Lettershift
-# Littershift
-# Littershift
+Rooms currently live in Socket.IO server memory. They need no database to play, but are cleared when that service restarts. For restart recovery or multiple app instances, add shared persistence and a Socket.IO adapter (for example, Redis).

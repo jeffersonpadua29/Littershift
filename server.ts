@@ -26,7 +26,8 @@ type AnswerRequest = MemberCredentials & { word: string };
 
 const port = Number.parseInt(process.env.PORT ?? "3000", 10);
 const dev = process.env.NODE_ENV !== "production";
-const app = next({ dev, hostname: "0.0.0.0", port });
+const socketOnly = process.env.SOCKET_SERVER_ONLY === "true";
+const app = socketOnly ? null : next({ dev, hostname: "0.0.0.0", port });
 const dictionary = new Set((dictionaryWords as string[]).map((word) => word.toLowerCase()));
 const rooms = new Map<string, Room>();
 let io: Server;
@@ -204,9 +205,34 @@ function ackError<T>(ack: Ack<T>, error: string) {
 }
 
 async function startServer() {
-  await app.prepare();
-  const httpServer = createServer((request, response) => app.getRequestHandler()(request, response));
-  io = new Server(httpServer);
+  if (app) await app.prepare();
+  const allowedOrigins = new Set(
+    (process.env.APP_ORIGINS ?? "")
+      .split(",")
+      .map((origin) => origin.trim())
+      .filter(Boolean),
+  );
+  if (socketOnly && allowedOrigins.size === 0) {
+    throw new Error("Set APP_ORIGINS to the allowed Vercel origin before starting the Socket.IO server.");
+  }
+
+  const httpServer = createServer((request, response) => {
+    if (!app) {
+      response.writeHead(200, { "content-type": "text/plain" });
+      response.end("LetterShift Socket.IO server is running.");
+      return;
+    }
+    app.getRequestHandler()(request, response);
+  });
+  io = new Server(httpServer, socketOnly ? {
+    cors: {
+      origin: (origin, callback) => {
+        if (!origin || allowedOrigins.has(origin)) callback(null, true);
+        else callback(new Error("Origin is not allowed."));
+      },
+      methods: ["GET", "POST"],
+    },
+  } : undefined);
 
   io.on("connection", (socket) => {
   socket.on("create-room", (payload: { name?: string; avatar?: string }, ack: Ack<{ room: RoomSnapshot; identity: Identity }>) => {
@@ -400,7 +426,7 @@ async function startServer() {
   }, 250);
 
   httpServer.listen(port, "0.0.0.0", () => {
-    console.log(`LetterShift ready on http://localhost:${port}`);
+    console.log(socketOnly ? `LetterShift Socket.IO ready on port ${port}` : `LetterShift ready on http://localhost:${port}`);
   });
 }
 
