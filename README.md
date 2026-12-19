@@ -27,3 +27,4 @@ npm start
 
 Rooms currently live in server memory. They need no database to play, but are cleared when the server restarts, and a single app process should serve each room. For restart recovery or multiple app instances, add shared persistence and a Socket.IO adapter (for example, Redis). No database credentials are required for local development.
 # Lettershift
+# Littershift
