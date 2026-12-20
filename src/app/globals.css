@@ -49,7 +49,7 @@ a { color: inherit; text-decoration: none; }
 .text-input:focus, .answer-input:focus { border-color: var(--blue); box-shadow: 0 0 0 3px rgb(54 88 244 / 12%); }
 .text-input::placeholder, .answer-input::placeholder { color: #a4abb4; }
 .host-name-input { margin-bottom: 15px; }
-.host-avatar-fieldset { min-width: 0; margin: 0 0 16px; }
+.host-avatar-fieldset { min-width: 0; margin: 0; padding: 0 0 16px; }
 .host-avatar-fieldset legend { display: flex; width: 100%; align-items: center; justify-content: space-between; }
 .host-avatar-fieldset legend span { color: #9299a3; font-size: 10px; font-weight: 500; }
 .home-avatar-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
@@ -493,6 +493,14 @@ a { color: inherit; text-decoration: none; }
   .host-game-main { padding-right: 17px; padding-left: 17px; }
   .leaderboard-panel, .host-activity-panel { padding-right: 12px; padding-left: 12px; }
   .leader-player { grid-template-columns: 17px 27px minmax(0, 1fr) auto; gap: 5px; }
+}
+
+@media (max-width: 850px) {
+  .home-hero { grid-template-columns: 1fr; gap: 30px; min-height: unset; padding: 28px 0 42px; }
+  .hero-copy { max-width: 650px; }
+  .host-setup { max-width: 560px; }
+  .home-actions { grid-template-columns: 1fr; gap: 12px; }
+  .hero-stage { width: min(660px, calc(100% - 8px)); justify-self: center; }
 }
 
 @media (max-width: 720px) {
