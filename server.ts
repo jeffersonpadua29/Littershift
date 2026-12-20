@@ -16,6 +16,7 @@ import type {
 type Room = RoomSnapshot & {
   tokens: Map<string, string>;
   hostToken: string;
+  connections: Map<string, Set<string>>;
   lastBroadcast: number;
 };
 
@@ -197,6 +198,12 @@ function identityFor(room: Room, memberId: string): Identity {
 function enterSocketRoom(socket: Socket, room: Room, memberId: string) {
   socket.data.code = room.code;
   socket.data.memberId = memberId;
+  let memberConnections = room.connections.get(memberId);
+  if (!memberConnections) {
+    memberConnections = new Set();
+    room.connections.set(memberId, memberConnections);
+  }
+  memberConnections.add(socket.id);
   void socket.join(room.code);
 }
 
@@ -245,6 +252,7 @@ async function startServer() {
       hostId: memberId,
       hostToken: token,
       tokens: new Map([[memberId, token]]),
+      connections: new Map(),
       phase: "lobby",
       players: [host],
       settings: { ...defaultSettings },
@@ -406,6 +414,10 @@ async function startServer() {
     const memberId = socket.data.memberId as string | undefined;
     const room = code ? rooms.get(code) : undefined;
     if (!room || !memberId) return;
+    const memberConnections = room.connections.get(memberId);
+    memberConnections?.delete(socket.id);
+    if (memberConnections && memberConnections.size > 0) return;
+    room.connections.delete(memberId);
     const player = room.players.find((person) => person.id === memberId);
     if (player) {
       player.connected = false;

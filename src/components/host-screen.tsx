@@ -274,23 +274,23 @@ export function HostScreen({ code }: { code: string }) {
       <header className="host-header game-host-header"><Brand /><div className="game-host-meta"><span className={`phase-label ${room.phase === "paused" ? "phase-paused" : ""}`}><span className={room.phase === "paused" ? "pause-dot" : "live-dot"} /> {room.phase === "paused" ? "Paused" : "Live game"}</span><span className="room-code-chip"><Link2 size={13} /> {code}</span><button className="icon-button sound-toggle" type="button" onClick={() => setSoundOn(!soundOn)} aria-label={soundOn ? "Mute sounds" : "Turn on sounds"}>{soundOn ? <Volume2 size={17} /> : <VolumeX size={17} />}</button><button className="icon-button fullscreen-button" type="button" onClick={toggleFullscreen} aria-label={fullscreen ? "Exit fullscreen" : "Enter fullscreen"}>{fullscreen ? <Minimize2 size={17} /> : <Expand size={17} />}</button></div></header>
       <section className="host-game-layout">
         <div className="host-game-main">
-          <div className="host-game-overline"><span>THE WORD RIGHT NOW</span><span className="chain-length">{room.game?.chain.length ?? 0} links in the chain</span></div>
+          <div className="host-game-overline"><span>Current word</span><span className="chain-length">{room.game?.chain.length ?? 0} words in the chain</span></div>
           <div className="host-word-stage">
             <AnimatePresence mode="popLayout">
               <motion.div className="host-word-tiles" key={room.game?.word} initial={reduceMotion ? false : { opacity: 0, y: 20, scale: 0.92 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={reduceMotion ? undefined : { opacity: 0, y: -14, scale: 0.94 }} transition={{ type: "spring", stiffness: 280, damping: 22 }}>
                 {(room.game?.word ?? "WORD").split("").map((letter, index) => <motion.span layout key={`${room.game?.word}-${index}`} className={`host-letter-tile tile-${["blue", "yellow", "coral", "mint"][index % 4]}`}>{letter}</motion.span>)}
               </motion.div>
             </AnimatePresence>
-            <span className="host-word-caption">Change just one letter. Keep the chain alive.</span>
+            <span className="host-word-caption">Change one letter to make a new word.</span>
           </div>
 
           <div className={`host-turn-banner ${isMyTurn ? "host-turn-self" : ""}`}>
             <div className="turn-player-block">
-              <motion.span className={`host-current-avatar avatar-${["blue", "coral", "yellow", "mint"][room.players.findIndex((player) => player.id === currentPlayer?.id) % 4] || "blue"}`} animate={room.phase === "playing" ? { y: [0, -3, 0] } : undefined} transition={{ repeat: Infinity, duration: 1.8, ease: "easeInOut" }}>{currentPlayer?.avatar ?? "🎲"}</motion.span>
-              <span className="turn-player-text"><small>{isMyTurn ? "YOUR TURN, HOST" : room.phase === "paused" ? "CLOCK ON PAUSE" : "THE NEXT MOVE IS"}</small><strong>{isMyTurn ? "You’re up!" : currentPlayer?.name ?? "Waiting…"}</strong></span>
+              <motion.span className={`host-current-avatar avatar-${["blue", "coral", "yellow", "mint"][room.players.findIndex((player) => player.id === currentPlayer?.id) % 4] || "blue"}`} animate={room.phase === "playing" && !reduceMotion ? { y: [0, -3, 0] } : undefined} transition={{ repeat: Infinity, duration: 1.8, ease: "easeInOut" }}>{currentPlayer?.avatar ?? "🎲"}</motion.span>
+              <span className="turn-player-text"><small>{isMyTurn ? "Your turn" : room.phase === "paused" ? "Game paused" : "Current turn"}</small><strong>{isMyTurn ? "You’re up!" : currentPlayer?.name ?? "Waiting for a player"}</strong></span>
             </div>
             <div className={`host-timer ${secondsLeft <= 5 && room.phase === "playing" ? "timer-danger" : ""}`} aria-label={`${secondsLeft} seconds remaining`}>
-              <span className="host-timer-number">{room.phase === "paused" ? "Ⅱ" : secondsLeft}</span><span className="host-timer-unit">{room.phase === "paused" ? "PAUSED" : "SECONDS"}</span>
+              <span className="host-timer-number">{room.phase === "paused" ? "Ⅱ" : secondsLeft}</span><span className="host-timer-unit">{room.phase === "paused" ? "Paused" : "seconds left"}</span>
               <svg viewBox="0 0 76 76" aria-hidden="true"><circle className="timer-track" cx="38" cy="38" r="34" /><circle className="timer-progress" cx="38" cy="38" r="34" style={{ strokeDashoffset: `${213.6 * (1 - timeProgress)}` }} /></svg>
             </div>
           </div>
@@ -302,7 +302,7 @@ export function HostScreen({ code }: { code: string }) {
           </form>}
 
           <div className="host-chain-section">
-            <div className="section-heading"><span>THE WORD TRAIL</span><span>{room.game?.chain.length ?? 0} total</span></div>
+            <div className="section-heading"><span>Word chain</span><span>{room.game?.chain.length ?? 0} words</span></div>
             <div className="host-chain-list">
               {(room.game?.chain ?? []).slice(-12).map((word, index, list) => <span className={`host-chain-word ${index === list.length - 1 ? "host-chain-current" : ""}`} key={`${word}-${index}`}>{word.toUpperCase()}{index !== list.length - 1 && <ChevronRight size={13} />}</span>)}
               {(room.game?.chain.length ?? 0) > 12 && <span className="chain-more">+{(room.game?.chain.length ?? 0) - 12} earlier</span>}
@@ -310,9 +310,10 @@ export function HostScreen({ code }: { code: string }) {
           </div>
 
           <div className="host-controls">
+            <span className="host-controls-title">Game controls</span>
             {room.phase === "playing"
-              ? <button className="control-button control-pause" type="button" onClick={() => hostAction("host-pause")}><Pause size={16} fill="currentColor" /> Pause</button>
-              : <button className="control-button control-resume" type="button" onClick={() => hostAction("host-resume")}><Play size={16} fill="currentColor" /> Resume</button>}
+              ? <button className="control-button control-pause" type="button" onClick={() => hostAction("host-pause")}><Pause size={16} fill="currentColor" /> Pause game</button>
+              : <button className="control-button control-resume" type="button" onClick={() => hostAction("host-resume")}><Play size={16} fill="currentColor" /> Resume game</button>}
             <button className="control-button" type="button" onClick={() => hostAction("host-skip")} disabled={room.phase !== "playing"}><SkipForward size={16} /> Skip turn</button>
             <button className="control-button control-end" type="button" onClick={() => setEnding(true)}><X size={16} /> End game</button>
           </div>
@@ -320,23 +321,23 @@ export function HostScreen({ code }: { code: string }) {
 
         <aside className="host-game-sidebar">
           <section className="leaderboard-panel">
-            <div className="leaderboard-title"><div><Trophy size={17} /><span>THE SCOREBOARD</span></div><span className="leader-live"><span className="online-dot" /> LIVE</span></div>
+            <div className="leaderboard-title"><div><Trophy size={17} /><span>Players</span></div><span className="leader-live"><span className="online-dot" /> Live</span></div>
             <div className="leaderboard-list">
               {[...room.players].filter((player) => player.playing).sort((a, b) => b.score - a.score).map((player, index) => (
                 <div className={`leader-player ${player.id === currentPlayer?.id ? "leader-on-turn" : ""} ${player.lives === 0 ? "leader-out" : ""}`} key={player.id}>
                   <span className={`leader-rank ${index === 0 ? "rank-first" : ""}`}>{index + 1}</span>
                   <span className="leader-avatar">{player.avatar}</span>
-                  <span className="leader-player-copy"><strong>{player.name}{player.id === room.hostId ? " · host" : ""}</strong><small>{player.id === currentPlayer?.id ? "has the next word" : player.lives === 0 ? "out of lives" : player.connected ? "in the game" : "reconnecting"}</small></span>
+                  <span className="leader-player-copy"><strong>{player.name}{player.id === room.hostId ? " · host" : ""}</strong><small>{player.id === currentPlayer?.id ? "current turn" : player.lives === 0 ? "out of lives" : player.connected ? "in the game" : "reconnecting"}</small></span>
                   <span className="leader-points">{player.score}<small>pts</small></span>
                   <span className="leader-lives" aria-label={`${player.lives} lives left`}>{Array.from({ length: room.settings.startingLives }, (_, life) => <i className={life < player.lives ? "life-on" : ""} key={life} />)}</span>
                 </div>
               ))}
             </div>
-            <div className="scoreboard-foot"><Heart size={14} fill="currentColor" /><span>Miss your turn, lose a life.</span></div>
+            <div className="scoreboard-foot"><Heart size={14} fill="currentColor" /><span>Miss a turn and lose a life.</span></div>
           </section>
 
           <section className="host-activity-panel">
-            <div className="section-heading"><span>JUST HAPPENED</span><MessageCircle size={15} /></div>
+            <div className="section-heading"><span>Recent activity</span><MessageCircle size={15} /></div>
             <div className="host-activity-list">{room.game?.activity.slice(0, 5).map((item) => <div className={`activity-item activity-${item.kind}`} key={item.id}><span className="activity-mark" /><span>{item.text}</span></div>)}</div>
           </section>
           <div className="host-connected-note"><Users size={15} /> {room.players.filter((player) => player.connected).length} connected <span>·</span> {room.players.filter((player) => !player.connected).length > 0 ? <><WifiOff size={14} /> someone reconnecting</> : "all seats live"}</div>
