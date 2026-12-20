@@ -49,7 +49,7 @@ a { color: inherit; text-decoration: none; }
 .text-input:focus, .answer-input:focus { border-color: var(--blue); box-shadow: 0 0 0 3px rgb(54 88 244 / 12%); }
 .text-input::placeholder, .answer-input::placeholder { color: #a4abb4; }
 .host-name-input { margin-bottom: 15px; }
-.host-avatar-fieldset { min-width: 0; margin: 0; padding: 0 0 16px; }
+.host-setup .host-avatar-fieldset { min-width: 0; margin: 0; padding: 0 0 24px; }
 .host-avatar-fieldset legend { display: flex; width: 100%; align-items: center; justify-content: space-between; }
 .host-avatar-fieldset legend span { color: #9299a3; font-size: 10px; font-weight: 500; }
 .home-avatar-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
