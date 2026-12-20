@@ -9,6 +9,7 @@ import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react
 import { readIdentity, saveIdentity } from "@/lib/identity";
 import { getSocket } from "@/lib/socket";
 import type { Identity, Player, RoomSnapshot } from "@/lib/types";
+import { RoomChat } from "@/components/room-chat";
 
 const avatars = ["🦊", "🐸", "🐼", "🐯", "🐙", "🦄", "🐻", "🐨"];
 const avatarColors = ["avatar-blue", "avatar-coral", "avatar-yellow", "avatar-mint"];
@@ -274,13 +275,16 @@ export function JoinScreen({ code }: { code: string }) {
               {shareError && <span className="subtle-error">{shareError}</span>}
             </div>
           </div>
-          <div className="waiting-roster">
-            <div className="roster-head"><div><span className="roster-count">{room.players.length}</span><span> in the room</span></div><span className="connected-indicator"><span className="online-dot" /> LIVE</span></div>
-            <div className="roster-list">
-              {room.players.map((player, index) => <PlayerRow player={player} key={player.id} index={index} isHost={player.id === room.hostId} isMe={player.id === me.id} />)}
-              {room.players.length < 2 && <div className="empty-roster"><span className="empty-plus">+</span><span>Share the link to fill the next seat</span></div>}
+          <div className="waiting-side">
+            <div className="waiting-roster">
+              <div className="roster-head"><div><span className="roster-count">{room.players.length}</span><span> in the room</span></div><span className="connected-indicator"><span className="online-dot" /> LIVE</span></div>
+              <div className="roster-list">
+                {room.players.map((player, index) => <PlayerRow player={player} key={player.id} index={index} isHost={player.id === room.hostId} isMe={player.id === me.id} />)}
+                {room.players.length < 2 && <div className="empty-roster"><span className="empty-plus">+</span><span>Share the link to fill the next seat</span></div>}
+              </div>
+              <div className="waiting-foot"><span className="waiting-pulse" /> You’ll jump in as soon as the host starts.</div>
             </div>
-            <div className="waiting-foot"><span className="waiting-pulse" /> You’ll jump in as soon as the host starts.</div>
+            <RoomChat code={code} identity={identity} messages={room.chat} />
           </div>
         </section>
       ) : (
@@ -355,6 +359,7 @@ export function JoinScreen({ code }: { code: string }) {
                 </div>
               ))}
             </section>
+            <RoomChat code={code} identity={identity} messages={room.chat} />
           </aside>
         </section>
       )}

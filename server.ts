@@ -5,6 +5,7 @@ import { Server, type Socket } from "socket.io";
 import dictionaryWords from "an-array-of-english-words";
 import type {
   Ack,
+  ChatMessage,
   GameActivity,
   GameSettings,
   GameState,
@@ -17,6 +18,7 @@ type Room = RoomSnapshot & {
   tokens: Map<string, string>;
   hostToken: string;
   connections: Map<string, Set<string>>;
+  chatLastSentAt: Map<string, number>;
   lastBroadcast: number;
 };
 
@@ -24,6 +26,7 @@ type MemberCredentials = { code: string; memberId: string; token: string };
 type JoinRequest = MemberCredentials & { name: string; avatar: string };
 type SettingsRequest = MemberCredentials & Partial<GameSettings>;
 type AnswerRequest = MemberCredentials & { word: string };
+type ChatRequest = MemberCredentials & { text: string };
 
 const port = Number.parseInt(process.env.PORT ?? "3000", 10);
 const dev = process.env.NODE_ENV !== "production";
@@ -59,8 +62,8 @@ function createPlayer(id: string, name: string, avatar: string, playing: boolean
 }
 
 function publicRoom(room: Room): RoomSnapshot {
-  const { code, hostId, phase, players, settings, game } = room;
-  return { code, hostId, phase, players, settings, game };
+  const { code, hostId, phase, players, settings, game, chat } = room;
+  return { code, hostId, phase, players, settings, game, chat };
 }
 
 function publish(room: Room) {
@@ -253,10 +256,12 @@ async function startServer() {
       hostToken: token,
       tokens: new Map([[memberId, token]]),
       connections: new Map(),
+      chatLastSentAt: new Map(),
       phase: "lobby",
       players: [host],
       settings: { ...defaultSettings },
       game: null,
+      chat: [],
       lastBroadcast: Date.now(),
     };
     rooms.set(code, room);
@@ -301,6 +306,42 @@ async function startServer() {
     ack({ ok: true, data: { room: publicRoom(room), identity: identityFor(room, player.id) } });
   });
 
+  socket.on("chat:send", (request: ChatRequest, ack: Ack<{ message: ChatMessage }>) => {
+    if (
+      !request ||
+      typeof request.code !== "string" ||
+      typeof request.memberId !== "string" ||
+      typeof request.token !== "string"
+    ) return ackError(ack, "Your seat is no longer active. Rejoin the room.");
+    const room = rooms.get(request.code.toUpperCase());
+    if (!credentialsMatch(room, request)) return ackError(ack, "Your seat is no longer active. Rejoin the room.");
+    if (!room) return ackError(ack, "That room has closed.");
+
+    const text = typeof request.text === "string"
+      ? request.text.replace(/\s+/g, " ").trim().slice(0, 280)
+      : "";
+    if (!text) return ackError(ack, "Write a message before sending.");
+
+    const now = Date.now();
+    const lastSentAt = room.chatLastSentAt.get(request.memberId) ?? 0;
+    if (now - lastSentAt < 750) return ackError(ack, "Please wait a moment before sending another message.");
+    room.chatLastSentAt.set(request.memberId, now);
+
+    const player = room.players.find((person) => person.id === request.memberId);
+    if (!player) return ackError(ack, "Your seat is no longer active. Rejoin the room.");
+    const message: ChatMessage = {
+      id: randomUUID(),
+      memberId: player.id,
+      name: player.name,
+      avatar: player.avatar,
+      text,
+      at: now,
+    };
+    room.chat = [...room.chat, message].slice(-100);
+    publish(room);
+    ack({ ok: true, data: { message } });
+  });
+
   socket.on("host-settings", (request: SettingsRequest, ack: Ack<{ room: RoomSnapshot }>) => {
     const room = rooms.get(request?.code?.toUpperCase());
     if (!room || !hostMatches(room, request)) return ackError(ack, "Only the host can change game settings.");
@@ -323,6 +364,7 @@ async function startServer() {
     const target = room.players.find((player) => player.id === request.targetId);
     room.players = room.players.filter((player) => player.id !== request.targetId);
     room.tokens.delete(request.targetId);
+    room.chatLastSentAt.delete(request.targetId);
     if (target) io.to(room.code).emit("player:removed", { memberId: target.id });
     publish(room);
     ack({ ok: true, data: { room: publicRoom(room) } });

@@ -11,6 +11,7 @@ import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react
 import { readIdentity, saveIdentity } from "@/lib/identity";
 import { getSocket } from "@/lib/socket";
 import type { GameSettings, Identity, Player, RoomSnapshot } from "@/lib/types";
+import { RoomChat } from "@/components/room-chat";
 
 function useClock() {
   const [now, setNow] = useState(Date.now());
@@ -261,6 +262,7 @@ export function HostScreen({ code }: { code: string }) {
               </button>
               <span className="start-hint">{activeCount < 2 ? "Invite at least one more player to begin." : `${activeCount} players are ready to play.`}</span>
             </div>
+            <RoomChat code={code} identity={identity} messages={room.chat} />
           </aside>
         </section>
         {actionError && <p className="floating-error" role="alert">{actionError}<button type="button" onClick={() => setActionError("")} aria-label="Dismiss error"><X size={14} /></button></p>}
@@ -340,6 +342,7 @@ export function HostScreen({ code }: { code: string }) {
             <div className="section-heading"><span>Recent activity</span><MessageCircle size={15} /></div>
             <div className="host-activity-list">{room.game?.activity.slice(0, 5).map((item) => <div className={`activity-item activity-${item.kind}`} key={item.id}><span className="activity-mark" /><span>{item.text}</span></div>)}</div>
           </section>
+          <RoomChat code={code} identity={identity} messages={room.chat} />
           <div className="host-connected-note"><Users size={15} /> {room.players.filter((player) => player.connected).length} connected <span>·</span> {room.players.filter((player) => !player.connected).length > 0 ? <><WifiOff size={14} /> someone reconnecting</> : "all seats live"}</div>
         </aside>
       </section>

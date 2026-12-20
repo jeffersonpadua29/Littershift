@@ -31,6 +31,15 @@ export type GameActivity = {
   at: number;
 };
 
+export type ChatMessage = {
+  id: string;
+  memberId: string;
+  name: string;
+  avatar: string;
+  text: string;
+  at: number;
+};
+
 export type GameState = {
   word: string;
   chain: string[];
@@ -50,6 +59,7 @@ export type RoomSnapshot = {
   players: Player[];
   settings: GameSettings;
   game: GameState | null;
+  chat: ChatMessage[];
 };
 
 export type Identity = {
